@@ -28,7 +28,7 @@
 
 ## 下载
 
-在 [Releases 页面](https://github.com/pingjiang2013/text-tools/releases/latest)下载，无需安装 Python。
+在 [Releases 页面](https://github.com/JPingStudio/PingText/releases/latest)下载，无需安装 Python。
 
 ### Windows
 
