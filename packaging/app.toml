@@ -1,7 +1,7 @@
 # Settings for build_app.sh (Mac .dmg) and build_exe.ps1 (Windows .exe); the keys
 # are described in app_config.py.
-name = "TextTools"
-title = "文本工具"
+name = "JPingText"
+title = "JPingText"
 main = "src/text_tools_gui.py"
 bundle_id = "io.github.pingjiang2013.text-tools"
 icon_ico = "src/text_tools.ico"

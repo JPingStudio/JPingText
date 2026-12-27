@@ -7,7 +7,7 @@
 #     "chardet>=5,<6",
 # ]
 # ///
-"""文本工具: one window for the text tools.
+"""JPingText (文本工具): one window for the text tools.
 
 Run with ``uv run text_tools_gui.py``. The sidebar switches between tools. The
 single-file tools share the input file and its encoding, so a file is chosen
@@ -78,13 +78,14 @@ from gui_panel import (
 from util_common import FormError
 
 # Shown in the window. A release's tag is this with a v in front.
-VERSION = "1.4.4"
+VERSION = "1.5.0"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ICON_ICO = SCRIPT_DIR / "text_tools.ico"
 ICON_PNG = SCRIPT_DIR / "text_tools.png"
 WINDOWS_APP_ID = "text-tools.text-tools"
-WINDOW_TITLE = "文本工具"
+APP_NAME = "JPingText"
+WINDOW_TITLE = f"{APP_NAME} 文本工具"
 POLL_INTERVAL_MS = 50
 MIN_WIDTH, MIN_HEIGHT = 900, 600
 SIDEBAR_WIDTH = 190
@@ -160,7 +161,7 @@ class App:
         heading = ctk.CTkFrame(sidebar, fg_color="transparent")
         heading.grid(row=0, column=0, sticky="ew", padx=18, pady=(18, 6))
         ctk.CTkLabel(
-            heading, text=WINDOW_TITLE, font=self.fonts.action, text_color=TEXT, anchor="w"
+            heading, text=APP_NAME, font=self.fonts.action, text_color=TEXT, anchor="w"
         ).pack(side="left")
         self.version_label = ctk.CTkLabel(
             heading, text=f"v{VERSION}", font=self.fonts.body, text_color=MUTED
@@ -404,7 +405,7 @@ class App:
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="打开文本工具窗口。")
+    parser = argparse.ArgumentParser(description="打开 JPingText（文本工具）窗口。")
     parser.add_argument(
         "--tool", choices=TOOL_KEYS, default=DEFAULT_TOOL, help="一开始显示的工具"
     )

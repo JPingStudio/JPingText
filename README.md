@@ -1,4 +1,4 @@
-# 文本工具
+# JPingText 文本工具
 
 在一个窗口里整理纯文本文件的工具集，主要用于 TXT 格式的中文小说和其他书籍。支持 Windows 和 Mac，离线运行，界面为中文。
 
@@ -28,15 +28,15 @@
 
 ## 下载
 
-在 [Releases 页面](https://github.com/JPingStudio/PingText/releases/latest)下载，无需安装 Python。
+在 [Releases 页面](https://github.com/JPingStudio/JPingText/releases/latest)下载，无需安装 Python。
 
 ### Windows
 
-下载 `TextTools.exe`，双击即可运行（适用于 64 位 Windows）。程序没有数字签名，首次运行时 Windows 可能会弹出 SmartScreen 提示。
+下载 `JPingText.exe`，双击即可运行（适用于 64 位 Windows）。程序没有数字签名，首次运行时 Windows 可能会弹出 SmartScreen 提示。
 
 ### Mac
 
-下载 `TextTools.dmg`，打开后把“文本工具”拖到“应用程序”文件夹（适用于搭载 Apple 芯片的 Mac，macOS 11 或更高版本）。
+下载 `JPingText.dmg`，打开后把 JPingText 拖到“应用程序”文件夹（适用于搭载 Apple 芯片的 Mac，macOS 11 或更高版本）。
 
 程序没有经过 Apple 公证，首次打开时会被 macOS 拦截。请先双击打开一次并关闭提示，再到“系统设置”→“隐私与安全性”，在页面下方点按“仍要打开”，然后输入密码确认。以后就可以正常打开。
 
