@@ -8,10 +8,23 @@ from unittest.mock import patch
 import gui_test_support as support
 
 try:
+    import gui_common
     import gui_panel
     import text_tools_gui as gui
 except ModuleNotFoundError:  # customtkinter comes from the script's own metadata.
     gui = None
+
+
+@unittest.skipIf(gui is None, support.SKIP_REASON)
+class IconTests(unittest.TestCase):
+    def test_the_ico_has_the_sizes_windows_shows(self):
+        data = gui.ICON_ICO.read_bytes()
+        count = int.from_bytes(data[4:6], "little")
+        held = {data[6 + 16 * i] or 256 for i in range(count)}
+
+        for percent in (100, 125, 150, 200, 250, 300, 400):
+            with self.subTest(scaling=percent):
+                self.assertLessEqual(set(gui_common.windows_icon_sizes(96 * percent // 100)), held)
 
 
 @unittest.skipIf(gui is None, support.SKIP_REASON)

@@ -118,12 +118,43 @@ def set_window_icon(root, icon_ico, icon_png) -> None:
         if os.name == "nt":
             # Calling this also stops CustomTkinter applying its own icon.
             root.iconbitmap(str(icon_ico))
+            # Tk hands Windows only the 16 px version, which looks blurred when enlarged.
+            root.bind("<Map>", lambda event: event.widget is root
+                      and set_sharp_windows_icon(root, icon_ico), add="+")
         else:
             # Tk drops the image unless a reference to it is kept.
             root.icon_image = tk.PhotoImage(file=str(icon_png))
             root.iconphoto(True, root.icon_image)
     except tk.TclError:
         pass
+
+
+def windows_icon_sizes(dpi: int) -> tuple[int, int]:
+    """The title bar's and the taskbar's icon size in pixels at this display scaling."""
+    return round(16 * dpi / 96), round(24 * dpi / 96)
+
+
+def set_sharp_windows_icon(root, icon_ico) -> None:
+    """Give the window the .ico's own version for each place Windows shows it."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")  # Private: argtypes here affect nobody else.
+    user32.GetDpiForWindow.argtypes = [wintypes.HWND]
+    user32.LoadImageW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT,
+                                  ctypes.c_int, ctypes.c_int, wintypes.UINT]
+    user32.LoadImageW.restype = wintypes.HANDLE
+    user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    image_icon, load_from_file, wm_seticon = 1, 0x10, 0x80
+    try:
+        window = int(root.wm_frame(), 16)
+    except tk.TclError:
+        return  # Closed already.
+    sizes = windows_icon_sizes(user32.GetDpiForWindow(window) or 96)
+    for which, size in enumerate(sizes):  # 0: ICON_SMALL, 1: ICON_BIG
+        icon = user32.LoadImageW(None, str(icon_ico), image_icon, size, size, load_from_file)
+        if icon:  # Windows frees it when the program ends.
+            user32.SendMessageW(window, wm_seticon, which, icon)
 
 
 def present_window(root) -> None:
