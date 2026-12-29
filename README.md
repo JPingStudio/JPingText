@@ -66,4 +66,6 @@ Copyright (C) 2026 pingjiang2013
 
 本程序是自由软件：你可以依据自由软件基金会发布的 GNU 通用公共许可证第 3 版（SPDX：`GPL-3.0-only`）的条款，重新分发和修改它。本程序不提供任何担保。许可证全文（英文）见 [LICENSE](LICENSE)。
 
+JPing Studio 的名称和标志（`src/studio-logo*.png` 和 `packaging/splash/`）不在此许可范围内：未经修改的副本可以保留，修改后的版本不得使用。
+
 部分章节标题规则源自采用 MIT 许可证的 Anx Reader，详见[第三方声明](THIRD-PARTY-NOTICES.md)。
