@@ -66,6 +66,7 @@ from gui_common import (
     present_window,
     set_window_icon,
     set_windows_app_id,
+    studio_label,
 )
 from gui_panel import (
     AUTO_ENCODING,
@@ -233,6 +234,10 @@ class App:
         self.panel_holder.grid(row=2, column=0, sticky="nsew")
         self.panel_holder.grid_columnconfigure(0, weight=1)
         self.panel_holder.grid_rowconfigure(0, weight=1)
+
+        # Over the empty left of the bottom row, which every tool has (ToolPanel.actions_row).
+        self.studio_label = studio_label(content, self.fonts)
+        self.studio_label.grid(row=2, column=0, sticky="sw", pady=(0, 22))
 
     def _fit_sidebar(self, sidebar) -> None:
         """Keep the window tall enough to show every tool in the sidebar.

@@ -6,5 +6,6 @@ main = "src/text_tools_gui.py"
 bundle_id = "io.github.pingjiang2013.text-tools"
 icon_ico = "src/text_tools.ico"
 icon_icns = "packaging/text_tools.icns"
-data = ["src/text_tools.ico", "src/text_tools.png"]
+splash = "packaging/splash"
+data = ["src/text_tools.ico", "src/text_tools.png", "src/studio-logo.png", "src/studio-logo-sizes.png"]
 collect_data = ["customtkinter"]

@@ -42,6 +42,10 @@ if _result:
                     exec(code, {"__name__": "__smoke_check__"})
                 except BaseException:
                     _errors.append(traceback.format_exc())
+            # pyi_splash clears the variable when it is imported; splash.py says how to use it.
+            splash = sys.modules.get("pyi_splash")
+            if os.environ.get("_PYI_SPLASH_IPC", "0") != "0" or splash and splash.is_alive():
+                _errors.append("The splash screen is still there: the app has to call pyi_splash.close().")
             if _errors:
                 _finish("error\n" + "\n".join(_errors), 1)
             _finish("ok\n", 0)

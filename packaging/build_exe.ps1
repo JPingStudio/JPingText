@@ -58,10 +58,14 @@ VSVersionInfo(
 )
 "@ | Set-Content -Encoding utf8 $VersionFile
 
+$PyInstaller = @('pyinstaller')
+# A folder doesn't unpack itself and has nothing to show a picture for. -P: don't take modules from packaging\.
+if ($Config.splash -and -not $OneDir) { $PyInstaller = 'python', '-P', (Join-Path $PSScriptRoot 'splash.py'), $Config.splash }
+
 # The app's own dependencies come from the list at the top of its main script.
 $Arguments = @($Config.pyinstaller_args)
 uv run --quiet --no-project --python $Config.python --with-requirements $Config.main --with 'pyinstaller>=6.15,<7' `
-    pyinstaller --noconfirm --clean --log-level WARN --windowed $Mode --name $Name --icon $Config.icon_ico `
+    @PyInstaller --noconfirm --clean --log-level WARN --windowed $Mode --name $Name --icon $Config.icon_ico `
     --version-file $VersionFile `
     --distpath $Dist --workpath $Build --specpath $Build `
     --runtime-hook (Join-Path $PSScriptRoot 'smoke_hook.py') `

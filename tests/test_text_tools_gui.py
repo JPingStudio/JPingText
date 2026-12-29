@@ -3,7 +3,7 @@ import os
 import sys
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import gui_test_support as support
 
@@ -25,6 +25,61 @@ class IconTests(unittest.TestCase):
         for percent in (100, 125, 150, 200, 250, 300, 400):
             with self.subTest(scaling=percent):
                 self.assertLessEqual(set(gui_common.windows_icon_sizes(96 * percent // 100)), held)
+
+
+@unittest.skipIf(gui is None, support.SKIP_REASON)
+class SplashTests(unittest.TestCase):
+    """The picture that the Windows .exe shows while it unpacks itself."""
+
+    def close(self, module, **environment):
+        with patch.dict(sys.modules, pyi_splash=module), patch.dict(os.environ, environment):
+            gui_common.close_splash()
+
+    def test_it_is_taken_away(self):
+        splash = Mock()
+        self.close(splash, _PYI_SPLASH_IPC="50000")
+        splash.close.assert_called_once_with()
+
+    def test_one_that_has_gone_by_itself_is_no_error(self):
+        self.close(Mock(close=Mock(side_effect=ConnectionResetError)), _PYI_SPLASH_IPC="50000")
+
+    def test_without_one_there_is_nothing_to_do(self):
+        self.close(None)  # Importing the module would fail now, as it does outside the .exe.
+
+
+class StudioLogoTests(support.WindowTestCase):
+    """JPing Studio's logo at the bottom left."""
+
+    def test_the_window_shows_it(self):
+        self.assertIn("JPing Studio", self.app.studio_label.cget("text"))
+        pictures = self.app.studio_label.cget("image").pictures
+        self.assertTrue(pictures and all(pictures.values()), pictures)
+
+    def test_every_display_scaling_has_its_own_picture(self):
+        logo = gui_common.StudioLogo(self.root, 24)
+        for percent in (100, 125, 150, 175, 200, 225, 250, 300, 350, 400):
+            size = 24 * percent // 100
+            # A Mac enlarges one picture itself. This is what the other systems do.
+            with self.subTest(scaling=percent), patch.object(sys, "platform", "win32"):
+                picture = logo.create_scaled_photo_image(percent / 100, "light")
+                self.assertEqual((picture.width(), picture.height()), (size, size))
+                for y in range(size // 4):  # Cut out in the wrong place, it would lean to one side.
+                    clear = [picture.transparency_get(x, y) for x in range(size)]
+                    left, right = (clear + [False]).index(False), (clear[::-1] + [False]).index(False)
+                    self.assertAlmostEqual(left, right, delta=1)
+
+    def test_a_missing_picture_does_not_stop_the_window(self):
+        missing = gui_common.SCRIPT_DIR / "missing.png"
+        with patch.multiple(gui_common.StudioLogo, FILE=missing, MAC_FILE=missing):
+            label = gui_common.studio_label(self.root, self.app.fonts)
+        self.assertIn("JPing Studio", label.cget("text"))
+
+    def test_there_is_room_for_it_beside_the_buttons(self):
+        self.panel.offer_continue(self.write("书.txt", ""))
+        self.root.update_idletasks()
+        needed = self.app.studio_label.winfo_reqwidth() + self.panel.main_button.master.winfo_reqwidth()
+        scaling = gui.ctk.ScalingTracker.get_widget_scaling(self.root)
+        self.assertLess(needed, (gui.MIN_WIDTH - gui.SIDEBAR_WIDTH - 40) * scaling)
 
 
 @unittest.skipIf(gui is None, support.SKIP_REASON)

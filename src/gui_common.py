@@ -6,8 +6,11 @@ from __future__ import annotations
 import os
 import sys
 import tkinter as tk
+from pathlib import Path
 
 import customtkinter as ctk
+
+SCRIPT_DIR = Path(__file__).resolve().parent
 
 # Long enough for CustomTkinter to finish redrawing the Windows title bar.
 PRESENT_WINDOW_DELAY_MS = 250
@@ -86,6 +89,61 @@ def outline_button(parent, fonts: Fonts, text, command, width=84, height=34, **o
         command=command,
         **options,
     )
+
+
+def studio_label(parent, fonts: Fonts) -> ctk.CTkLabel:
+    """Who made the app: JPing Studio's logo and name, for a corner of the window."""
+    return ctk.CTkLabel(
+        parent,
+        image=StudioLogo(parent, 24),
+        text="  JPing Studio",
+        compound="left",
+        font=fonts.body,
+        text_color=MUTED,
+    )
+
+
+class StudioLogo(ctk.CTkImage):
+    """The logo, `size` points high, as the picture made for each display scaling.
+
+    CTkImage itself would resize one picture, which blurs it and needs Pillow.
+    """
+
+    MAC_FILE = SCRIPT_DIR / "studio-logo.png"
+    # Holds these sizes in pixels, side by side from the left.
+    FILE = SCRIPT_DIR / "studio-logo-sizes.png"
+    SIZES = (24, 30, 36, 42, 48, 54, 60, 72, 84, 96, 120, 144)
+
+    def __init__(self, parent, size: int) -> None:
+        # Not CTkImage's own __init__, which asks for Pillow.
+        self._configure_callback_list = []
+        self._size = (size, size)
+        self.parent = parent
+        self.pictures = {}  # Tk drops a picture unless a reference to it is kept.
+
+    def create_scaled_photo_image(self, widget_scaling: float, appearance_mode: str):
+        """CTkLabel asks for this at the start and whenever the scaling changes."""
+        pixels = round(self._size[0] * widget_scaling)
+        if pixels not in self.pictures:
+            try:
+                self.pictures[pixels] = self._picture(pixels)
+            except tk.TclError:
+                self.pictures[pixels] = ""  # A missing file must not stop the app from opening.
+        return self.pictures[pixels]
+
+    def _picture(self, pixels: int):
+        if sys.platform == "darwin":
+            # Unlike a PhotoImage, an nsimage uses all the pixels of a Retina display.
+            return self.parent.tk.call(
+                "image", "create", "nsimage", "-source", str(self.MAC_FILE), "-as", "file",
+                "-width", pixels, "-height", pixels,
+            )
+        size = min(self.SIZES, key=lambda size: abs(size - pixels))
+        left = sum(self.SIZES[: self.SIZES.index(size)])
+        all_sizes = tk.PhotoImage(master=self.parent, file=str(self.FILE))
+        picture = tk.PhotoImage(master=self.parent)
+        picture.tk.call(picture, "copy", all_sizes, "-from", left, 0, left + size, size)
+        return picture
 
 
 def wrap_width(widget, card_width: int) -> int:
@@ -173,6 +231,19 @@ def present_window(root) -> None:
         take_windows_foreground(root.winfo_id())
     except tk.TclError:
         pass  # Closed already; nothing to show.
+    close_splash()
+
+
+def close_splash() -> None:
+    """Take away the picture that the Windows .exe shows while it unpacks itself."""
+    if "_PYI_SPLASH_IPC" not in os.environ:  # Set by that .exe only (packaging/splash.py).
+        return
+    import pyi_splash
+
+    try:
+        pyi_splash.close()
+    except OSError:
+        pass  # It has gone by itself, after a very slow start.
 
 
 def take_windows_foreground(window_id: int) -> None:

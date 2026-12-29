@@ -20,6 +20,8 @@ app.toml keys (only name, title and main are required):
     icon_ico       Windows icon
     icon_png       the Mac icon is made from this when icon_icns is not given
     icon_icns      ready-made Mac icon
+    splash         folder with the picture that the one-file .exe shows while it unpacks
+                   itself, at each display scaling; the app must take it away (splash.py)
     data           files to put beside the main script inside the app
     collect_data   packages whose data files the app needs (PyInstaller --collect-data)
     collect_all    packages to take whole: code, data and libraries (--collect-all)
@@ -46,7 +48,7 @@ from pathlib import Path
 
 KNOWN = {
     "name", "title", "main", "bundle_id", "platforms", "python", "region",
-    "icon_ico", "icon_png", "icon_icns", "data", "collect_data", "collect_all",
+    "icon_ico", "icon_png", "icon_icns", "splash", "data", "collect_data", "collect_all",
     "hidden_imports", "paths", "smoke_check", "extra_args", "mac_args", "windows_args",
 }
 
@@ -88,6 +90,10 @@ def load(root: Path) -> dict:
             out.append(str(full))
         return out
 
+    splash = raw.get("splash", "")
+    if splash and not (root / splash / "100.png").is_file():
+        fail(f"splash: cannot find {root / splash / '100.png'}")
+
     main = file("main")
     match = re.search(r'^VERSION = "([^"]+)"$', Path(main).read_text(encoding="utf-8"), re.M)
     if not match:
@@ -126,6 +132,7 @@ def load(root: Path) -> dict:
         "icon_ico": file("icon_ico"),
         "icon_png": file("icon_png"),
         "icon_icns": file("icon_icns"),
+        "splash": str(root / splash) if splash else "",
         "smoke_check": file("smoke_check"),
         "paths": paths,
         "pyinstaller_args": args,
