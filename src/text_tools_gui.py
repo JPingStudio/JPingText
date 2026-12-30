@@ -40,6 +40,7 @@ import gui_panel
 import join_text_lines_gui
 import merge_texts_gui
 import normalize_body_indent_gui
+import normalize_punctuation_gui
 import normalize_quotes_gui
 import remove_blank_lines_gui
 import remove_lines_by_content_gui
@@ -99,6 +100,7 @@ GROUPS = (
     (
         "单个文件",
         (
+            normalize_punctuation_gui.Panel,
             normalize_quotes_gui.Panel,
             fix_text_linebreaks_gui.Panel,
             join_text_lines_gui.Panel,

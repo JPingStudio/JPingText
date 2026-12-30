@@ -102,6 +102,7 @@ class ArgumentTests(unittest.TestCase):
         self.assertEqual(
             gui.TOOL_KEYS,
             [
+                "punctuation",
                 "quotes",
                 "linebreaks",
                 "linebreaks-simple",
@@ -144,6 +145,7 @@ class ArgumentTests(unittest.TestCase):
         import join_text_lines_gui
         import merge_texts_gui
         import normalize_body_indent_gui
+        import normalize_punctuation_gui
         import normalize_quotes_gui
         import remove_blank_lines_gui
         import remove_lines_by_content_gui
@@ -154,6 +156,7 @@ class ArgumentTests(unittest.TestCase):
         import title_spacing_gui
 
         for module in (
+            normalize_punctuation_gui,
             normalize_quotes_gui,
             fix_text_linebreaks_gui,
             join_text_lines_gui,
@@ -187,7 +190,7 @@ class OpenLineTests(support.WindowTestCase):
     """Double-clicking a row of a lower left pane opens the input file there."""
 
     TEXT = (
-        "书名\r\n\r\n第1章 甲\r\n他说：\"你好\r\n\"走吧。\r\n正文。\r\n\r\n第2章 乙Ａ\r\n正文。\r\n"
+        "书名\r\n\r\n第1章 甲\r\n他说：\"你好\r\n\"走吧。\r\n正文。\r\n\r\n第2章 乙Ａ\r\n正文┅。\r\n"
     )
 
     def setUp(self):
@@ -232,7 +235,9 @@ class OpenLineTests(support.WindowTestCase):
                 row = next(
                     (n for n, text in enumerate(rows, 1) if "第2章" in text), len(rows)
                 )
-                expected = 5 if key == "quotes" else lines.index("第2章 乙Ａ") + 1
+                expected = {"quotes": 5, "punctuation": 9}.get(
+                    key, lines.index("第2章 乙Ａ") + 1
+                )
                 self.open_at_line.reset_mock()
 
                 self.double_click(box, row)
@@ -240,22 +245,23 @@ class OpenLineTests(support.WindowTestCase):
                 self.open_at_line.assert_called_once_with(self.input, expected)
 
     def test_a_row_of_the_right_pane_opens_at_its_line_too(self):
-        self.load(self.write("书.txt", "第一章\n正文。\n第二章\n正文。\n\n　　第三章 Ａ\n正文。\n"))
+        self.load(self.write("书.txt", "第一章\n正文。\n第二章\n正文。\n\n　　第三章 Ａ┅\n正文。\n"))
         for key, name, rows in (
-            ("title-indent", "changes_box", ["6\t2 个全角空格 → 无缩进\t第三章 Ａ"]),
-            ("fullwidth", "converted_box", ["6\t　　第三章 A"]),
-            ("remove-blank", "kept_box", ["4\t正文。", "6\t　　第三章 Ａ"]),
+            ("title-indent", "changes_box", ["6\t2 个全角空格 → 无缩进\t第三章 Ａ┅"]),
+            ("fullwidth", "converted_box", ["6\t　　第三章 A┅"]),
+            ("punctuation", "result_box", ["6\t　　第三章 Ａ…"]),
+            ("remove-blank", "kept_box", ["4\t正文。", "6\t　　第三章 Ａ┅"]),
             (
                 "body-indent",
                 "indented_box",
                 ["2\t　　正文。", "4\t　　正文。", "7\t　　正文。", "", "标题行（不加缩进）：",
-                 "1\t第一章", "3\t第二章", "6\t第三章　Ａ"],
+                 "1\t第一章", "3\t第二章", "6\t第三章　Ａ┅"],
             ),
             (
                 "title-spacing",
                 "spaced_box",
                 ["1\t第一章", "+\t", "2\t正文。", "+\t", "3\t第二章", "+\t", "4\t正文。",
-                 "5\t", "6\t　　第三章 Ａ", "+\t", "7\t正文。"],
+                 "5\t", "6\t　　第三章 Ａ┅", "+\t", "7\t正文。"],
             ),
         ):
             with self.subTest(key):
@@ -350,6 +356,7 @@ class SharedFileTests(support.WindowTestCase):
                 "fullwidth",
                 "convert-encoding",
                 "split-chapters",
+                "punctuation",
                 "quotes",
                 "linebreaks-simple",
                 "linebreaks",
@@ -363,7 +370,7 @@ class SharedFileTests(support.WindowTestCase):
 
     def test_every_tool_saves_what_it_showed(self):
         # Even when something else has changed the file since it was read.
-        text = "第1章 甲\n\n正文 一，\n他说：\"好\n\"走。\n广告Ａ\n　第2章 乙\n正文二。\n"
+        text = "第1章 甲\n\n正文 一，\n他说：\"好\n\"走。\n广告Ａ\n　第2章 乙\n正文二┅。\n"
         self.app.confirm_overwrite = lambda path: True  # Two tools save to 书_fixed.txt.
         for key, panel in self.panels.items():
             if not panel.needs_file:
