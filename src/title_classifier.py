@@ -11,7 +11,7 @@ it cares about:
                        斗破苍穹 第一章 陨落的天才, 上卷,
                        1. 前言, 一、概述, （一）概述, 【01】,
                        01 初见, 10初见, 3 个人去了,
-                       01, 一 or [01] when numbers alone
+                       01, 一, 1. or [01] when numbers alone
                        are the book's chapters
     CHAPTER_WITH_BODY  第一章 初见 她推开门。           title, body      left alone
                                                      split off
@@ -32,7 +32,7 @@ false hits. A chapter number alone ("第一章") takes the name on the next line
 ("初见") when that line ends there: a blank, indented or title line follows, or
 the text ends, or each line of the text is a paragraph of its own. An English
 number ("CHAPTER I") takes a name in title case ("The Period"), joined with a
-space. Numbers alone (01, 一 or [01]) are chapters only when the whole text says so:
+space. Numbers alone (01, 一, 1. or [01]) are chapters only when the whole text says so:
 see bare_number_chapters. A number alone right after prose broken off
 mid-sentence ("打开" / "一" / "看") is a word of that sentence, not a heading.
 book-reader splits TXT books with a Dart port of this module (chapter_titles.dart):
@@ -115,6 +115,8 @@ TITLE_NAME_REJECT_CHARS = set("。，,！!？?；;、“”「」『』…")
 BARE_NUMBER_RE = re.compile(rf"[{PLAIN_NUMERALS}\s.．、,，:：/\-]+")
 BARE_CHAPTER_RE = re.compile("[0-9０-９]{1,3}")
 BARE_HAN_CHAPTER_RE = re.compile("[零〇一二三四五六七八九十百]{1,5}")  # To 九百九十九.
+# The dots a number alone may have after it: 1. or 1．
+NUMBER_DOTS = (".", "．")
 # Square brackets round a number mark footnotes more often than chapters.
 SQUARE_BRACKETS = ("[]", "［］", "〔〕")
 MIN_BARE_CHAPTERS = 3
@@ -504,24 +506,27 @@ def _evenly_spaced(sizes):
 
 
 def bare_number_chapters(lines, wrap_width):
-    """Return the indexes of lines like "01", "一" or "[01]" that number the book's chapters.
+    """Return the indexes of lines like "01", "一", "1." or "[01]" that number the book's chapters.
 
-    Numbers without brackets are tried first, then each kind of square bracket;
-    in each, digits before Chinese numerals. A book's chapters are in one style,
+    Plain numbers are tried first, then those with each kind of dot after them, then
+    each kind of square bracket; in each, digits before Chinese numerals. A book's chapters are in one style,
     so sections 一, 二 inside chapters 1, 2 don't count against them.
     """
-    numbers = {(brackets, han): [] for brackets in ("", *SQUARE_BRACKETS) for han in (False, True)}
+    marks = ("", *NUMBER_DOTS, *SQUARE_BRACKETS)
+    numbers = {(mark, han): [] for mark in marks for han in (False, True)}
     for idx, line in enumerate(lines):
         text = content(line).strip()
-        brackets = text[:1] + text[-1:]
-        if brackets in SQUARE_BRACKETS:
+        mark = ""
+        if text[:1] + text[-1:] in SQUARE_BRACKETS:
+            mark = text[0] + text[-1]
             text = text[1:-1]
-        else:
-            brackets = ""
+        elif text.endswith(NUMBER_DOTS):
+            mark = text[-1]
+            text = text[:-1]
         if BARE_CHAPTER_RE.fullmatch(text):
-            numbers[brackets, False].append((idx, text.translate(HALF_WIDTH_DIGITS)))
+            numbers[mark, False].append((idx, text.translate(HALF_WIDTH_DIGITS)))
         elif BARE_HAN_CHAPTER_RE.fullmatch(text):
-            numbers[brackets, True].append((idx, text))
+            numbers[mark, True].append((idx, text))
     for found in numbers.values():
         chapters = _numbers_as_chapters(lines, wrap_width, found)
         if chapters:

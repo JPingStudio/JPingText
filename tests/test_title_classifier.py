@@ -444,6 +444,39 @@ class BareNumberChapterTests(unittest.TestCase):
         self.assertEqual(self.chapters(["01", "02", "03"]), [])
         self.assertEqual(self.chapters(["01", "02", "03"] + self.book(["01", "02", "03"])), [])
 
+    def test_numbers_with_a_dot_need_the_whole_text_too(self):
+        for numbers in (["1.", "2.", "3."], ["01．", "02．", "03．"], ["一.", "二.", "三."],
+                        [f"{n}." for n in range(1, 13)]):
+            with self.subTest(numbers=numbers):
+                self.assertEqual(self.chapters(self.book(numbers)), numbers)
+                self.assertEqual(self.chapters(self.book(numbers[:2])), [])
+                self.assertEqual(self.chapters(numbers), [])
+                self.assertEqual(
+                    self.chapters(["第一章 初见", ""] + self.book(numbers)), ["第一章　初见"])
+                self.assertEqual(
+                    self.chapters(self.book(numbers, name="初见")), [n + "　初见" for n in numbers])
+        for numbers in (["1.", "2．", "3."], ["1.", "2", "3."], ["1.", "2.", "4."]):
+            with self.subTest(numbers=numbers):
+                self.assertEqual(self.chapters(self.book(numbers)), [])
+        # Plain numbers come first: 1. 2. 3. are lists inside them.
+        self.assertEqual(
+            self.chapters(self.book(["1", "1.", "2.", "3.", "2", "3"])), ["1", "2", "3"])
+        # Page numbers.
+        self.assertEqual(
+            self.chapters(self.book(["1.", "2.", "3.", "4."], sizes=(20, 21, 19))), [])
+        self.assertEqual(self.chapters(["1.", "好。", "2.", "他走了。", "3.", "她笑了笑。"]), [])
+        self.assertEqual(
+            [new for _, _, new in chapter_numbers.unify_chapter_numbers(
+                [line + "\n" for line in self.book(["1.", "2.", "3."])]).changes],
+            ["第一章\n", "第二章\n", "第三章\n"])
+
+    def test_chapters_may_end_in_box_drawing_ellipses(self):
+        for numbers in (["1", "2", "3"], ["1.", "2.", "3."]):
+            with self.subTest(numbers=numbers):
+                lines = [line[:-1] + "┅┅" if line.endswith("。") else line
+                         for line in self.book(numbers)]
+                self.assertEqual(self.chapters(lines), numbers)
+
     def test_square_brackets_need_the_whole_text_too(self):
         for style in ("[{}]", "［{}］", "〔{}〕"):
             numbers = [style.format(n) for n in ("01", "02", "03")]

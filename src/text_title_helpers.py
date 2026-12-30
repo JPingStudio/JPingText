@@ -8,7 +8,8 @@ from pattern_based_title_check import pattern_based_title_check, title_pattern
 LEADING_WS = " \t　"
 # The indent the tools give a paragraph: two full-width spaces.
 PARAGRAPH_INDENT = "　　"
-SENTENCE_END = set("。！？!?…~～」』】）》”’\"'")
+# ┅ is a box-drawing line some books use as their ellipsis (大大┅┅).
+SENTENCE_END = set("。！？!?…┅~～」』】）》”’\"'")
 CONTINUATION_END = set("，,、；;：:")
 DECORATION_CHARS = set("*＊-—─_=~·・.")
 # pattern_based_title_check joins the parts of a split-off title with this.
