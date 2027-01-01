@@ -11,10 +11,11 @@
 
 Run with ``uv run normalize_punctuation_gui.py`` to open the window at this
 tool. Reading a file lists each line with characters that only look like an
-ellipsis (┅) or a colon (∶), as it is now, and beside it the same lines with the
-real ones. Below them come the lines where such characters stay, as in a table
-or 3∶1. Nothing is written until Save is pressed, an existing output file needs
-confirming, and the input file is never modified.
+ellipsis (┅ or ......), a colon (∶) or a decimal point (．), as it is now, and
+beside it the same lines with the real ones. Below them come the lines where
+such characters stay, as in a table or 3∶1. Nothing is written until Save is
+pressed, an existing output file needs confirming, and the input file is never
+modified.
 """
 
 from __future__ import annotations
@@ -36,9 +37,14 @@ TOOL = "punctuation"
 
 
 def counts_text(result: core.PunctuationResult) -> str:
-    """How much is replaced: 38 个省略号字符和 5 个冒号."""
-    counts = ((result.ellipses, "个省略号字符"), (result.colons, "个冒号"))
-    return "和 ".join(f"{count} {name}" for count, name in counts if count)
+    """How much is replaced: 38 个省略号字符、5 个冒号和 2 个小数点."""
+    counts = (
+        (result.ellipses, "个省略号字符"),
+        (result.colons, "个冒号"),
+        (result.dots, "个小数点"),
+    )
+    parts = [f"{count} {name}" for count, name in counts if count]
+    return "和 ".join(filter(None, ("、".join(parts[:-1]), *parts[-1:])))
 
 
 def preview_summary(encoding: str, result: core.PunctuationResult) -> str:
@@ -68,7 +74,7 @@ def changes_text(result: core.PunctuationResult, after: bool = False) -> str:
 class Panel(PreviewPanel):
     key = TOOL
     title = "统一标点"
-    description = "把冒充省略号的 ┅ 和冒充冒号的 ∶ 换成真正的“……”和“：”，表格线和比号不变"
+    description = "把 ┅ 和 ...... 换成“……”，∶ 换成“：”，全角点 ．换成小数点“.”，表格线和比号不变"
     working = "正在查找标点…"
     default_output = staticmethod(core.default_output_path)
 

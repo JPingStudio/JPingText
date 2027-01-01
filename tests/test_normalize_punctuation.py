@@ -29,6 +29,49 @@ class NormalizePunctuationTests(unittest.TestCase):
             with self.subTest(old=old):
                 self.assertEqual(normalized(old), old.replace("┅", "…"))
 
+    def test_six_dots_become_an_ellipsis(self):
+        for old, new in (
+            ("　　他走了......\r\n", "　　他走了……\r\n"),
+            ("“......好吧......”", "“……好吧……”"),
+            ("......", "……"),
+            ("他走了．．．．．．", "他走了……"),
+            ("他说∶......┅┅", "他说：…………"),
+        ):
+            with self.subTest(old=old):
+                self.assertEqual(normalized(old), new)
+
+    def test_more_or_fewer_dots_than_six_stay_dots(self):
+        for text in ("好.", "好...", "好.....", "好.......", "第一章............12"):
+            with self.subTest(text=text):
+                self.assertEqual(normalized(text), text)
+
+    def test_six_dots_in_a_table_stay_and_are_listed(self):
+        result = normalize_punctuation(["┃ 大...... ┃\n"])
+
+        self.assertEqual(result.changes, [])
+        self.assertEqual(result.left, [(1, "┃ 大...... ┃\n")])
+
+    def test_full_width_dots_become_decimal_points(self):
+        for old, new in (
+            ("圆周率是3．14。", "圆周率是3.14。"),
+            ("1．前言", "1.前言"),
+            ("3﹒5和3․5", "3.5和3.5"),
+            ("┃ 3．14 ┃", "┃ 3.14 ┃"),
+            ("约翰·史密斯。", "约翰·史密斯。"),
+        ):
+            with self.subTest(old=old):
+                self.assertEqual(normalized(old), new)
+
+    def test_counts(self):
+        for text, expected in (
+            ("好......", (2, 0, 0)),
+            ("好．．．．．．3．14", (2, 0, 1)),  # The dots of an ellipsis aren't counted.
+            ("……他说∶┅┅3．5......", (4, 1, 1)),  # Nor is an ellipsis already there.
+        ):
+            with self.subTest(text=text):
+                result = normalize_punctuation([text])
+                self.assertEqual((result.ellipses, result.colons, result.dots), expected)
+
     def test_ellipses_at_both_ends_of_a_line(self):
         self.assertEqual(normalized("┅┅他走了┅┅"), "……他走了……")
 
@@ -67,11 +110,11 @@ class NormalizePunctuationTests(unittest.TestCase):
         self.assertEqual(result.left, [])  # A table without look-alikes isn't listed.
 
     def test_a_second_run_changes_nothing(self):
-        once = normalize_punctuation(["他说∶“┅┅”\n", "┅" * 9 + "\n", "3∶1"])
+        once = normalize_punctuation(["他说∶“┅┅”\n", "┅" * 9 + "\n", "3∶1", "．．．．．．3．14"])
         self.assertEqual(normalize_punctuation(once.lines).changes, [])
 
     def test_empty_text(self):
-        self.assertEqual(normalize_punctuation([]), ([], [], 0, 0, []))
+        self.assertEqual(normalize_punctuation([]), ([], [], 0, 0, 0, []))
 
     def test_default_output_path(self):
         self.assertEqual(
