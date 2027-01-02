@@ -47,6 +47,8 @@
 
     uv run src/text_tools_gui.py
 
+所需库的版本固定在 `src/text_tools_gui.py.lock` 中；要更新版本，请运行 `uv lock --script src/text_tools_gui.py --upgrade`。
+
 部分工具也可以在命令行中使用，例如：
 
     uv run src/fix_text_linebreaks.py input.txt -o output.txt
