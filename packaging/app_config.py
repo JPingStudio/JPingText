@@ -12,7 +12,8 @@ app.toml keys (only name, title and main are required):
 
     name           file names: <name>.exe, <name>.dmg, and the PyInstaller name
     title          the Mac app's name, as Finder shows it (default: name)
-    main           the GUI script, with the PEP 723 block listing its dependencies
+    main           the GUI script, with the PEP 723 block listing its dependencies; the build
+                   takes their versions from <main>.lock if there is one (uv lock --script)
     bundle_id      the Mac bundle identifier
     platforms      ["mac", "windows"] (default: both)
     python         the Python version to bundle (default: 3.13)

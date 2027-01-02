@@ -62,9 +62,15 @@ $PyInstaller = @('pyinstaller')
 # A folder doesn't unpack itself and has nothing to show a picture for. -P: don't take modules from packaging\.
 if ($Config.splash -and -not $OneDir) { $PyInstaller = 'python', '-P', (Join-Path $PSScriptRoot 'splash.py'), $Config.splash }
 
-# The app's own dependencies come from the list at the top of its main script.
+# The app's own dependencies: the versions in <main>.lock if there is one (a lock that no
+# longer fits the script stops the build), else the list at the top of the main script.
+$Requirements = $Config.main
+if (Test-Path -LiteralPath "$($Config.main).lock") {
+    $Requirements = Join-Path $Build 'requirements.txt'
+    uv export --quiet --python $Config.python --script $Config.main --locked --output-file $Requirements | Out-Null
+}
 $Arguments = @($Config.pyinstaller_args)
-uv run --quiet --no-project --python $Config.python --with-requirements $Config.main --with 'pyinstaller>=6.15,<7' `
+uv run --quiet --no-project --python $Config.python --with-requirements $Requirements --with 'pyinstaller>=6.15,<7' `
     @PyInstaller --noconfirm --clean --log-level WARN --windowed $Mode --name $Name --icon $Config.icon_ico `
     --version-file $VersionFile `
     --distpath $Dist --workpath $Build --specpath $Build `

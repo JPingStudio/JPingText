@@ -58,8 +58,14 @@ if [ -z "$icns" ]; then
     iconutil -c icns -o "$icns" "$iconset"
 fi
 
-# The app's own dependencies come from the list at the top of its main script.
-uv run --quiet --no-project --managed-python --python "$python" --with-requirements "$main" --with 'pyinstaller>=6.15,<7' \
+# The app's own dependencies: the versions in <main>.lock if there is one (a lock that no
+# longer fits the script stops the build), else the list at the top of the main script.
+requirements=$main
+if [ -f "$main.lock" ]; then
+    requirements=$build/requirements.txt
+    uv export --quiet --managed-python --python "$python" --script "$main" --locked --output-file "$requirements" >/dev/null
+fi
+uv run --quiet --no-project --managed-python --python "$python" --with-requirements "$requirements" --with 'pyinstaller>=6.15,<7' \
     pyinstaller --noconfirm --clean --log-level WARN --windowed --onedir --name "$name" \
     --icon "$icns" --osx-bundle-identifier "$bundle_id" \
     --distpath "$dist" --workpath "$build" --specpath "$build" \
